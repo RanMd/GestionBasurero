@@ -1,17 +1,557 @@
 ---
+const stats = [
+	{
+		title: "Total Basureros",
+		value: 8,
+		icon: "📊",
+		accent: "#2a72ff",
+		muted: "#d9e6ff",
+	},
+	{
+		title: "Visitados Hoy",
+		value: 4,
+		icon: "✅",
+		accent: "#22b573",
+		muted: "#ccf4e4",
+	},
+	{
+		title: "Pendientes",
+		value: 4,
+		icon: "⛔",
+		accent: "#f35b62",
+		muted: "#ffe1e3",
+	},
+	{
+		title: "Críticos",
+		value: 2,
+		icon: "⚠️",
+		accent: "#f2ba38",
+		muted: "#fff3d7",
+	},
+];
 
+const filters = [
+	{ label: "Todos", active: true },
+	{ label: "Visitados" },
+	{ label: "Pendientes" },
+];
+
+const points = [
+	{
+		name: "Basurero Central - Av. Principal",
+		address: "Av. Principal 123, Centro",
+		status: "visitado",
+		time: "Visitado 08:30 AM",
+		capacity: "", // no mostrar capacidad cuando ya se vació
+	},
+	{
+		name: "Punto Norte - Mercado",
+		address: "Jr. Comercio 456, Zona Norte",
+		status: "visitado",
+		time: "Visitado 09:15 AM",
+		capacity: "",
+	},
+	{
+		name: "Zona Sur - Residencial",
+		address: "Calle Los Rosales 789, Sur",
+		status: "pendiente",
+		time: "Pendiente",
+		capacity: "Capacidad crítica: 92%",
+	},
+	{
+		name: "Basurero Este - Industrial",
+		address: "Av. Industrial 321, Este",
+		status: "visitado",
+		time: "Visitado 10:00 AM",
+		capacity: "",
+	},
+	{
+		name: "Punto Oeste - Parque",
+		address: "Parque Central s/n, Oeste",
+		status: "pendiente",
+		time: "Pendiente",
+		capacity: "Capacidad crítica: 81%",
+	},
+	{
+		name: "Zona Río - Reciclaje",
+		address: "Malecón Sur 22, Río",
+		status: "visitado",
+		time: "Visitado 07:55 AM",
+		capacity: "",
+	},
+	{
+		name: "Terminal - Intercambio",
+		address: "Av. Progreso 990, Centro",
+		status: "pendiente",
+		time: "Pendiente",
+		capacity: "Capacidad crítica: 88%",
+	},
+	{
+		name: "Cordillera - Mirador",
+		address: "Jr. Las Nieves 33, Norte",
+		status: "visitado",
+		time: "Visitado 06:45 AM",
+		capacity: "",
+	},
+];
+
+const mapPoints = [
+	{ x: 20, y: 25, status: "pendiente" },
+	{ x: 32, y: 60, status: "pendiente" },
+	{ x: 48, y: 15, status: "visitado" },
+	{ x: 58, y: 40, status: "visitado" },
+	{ x: 70, y: 65, status: "visitado" },
+	{ x: 82, y: 28, status: "visitado" },
+	{ x: 62, y: 78, status: "visitado" },
+	{ x: 18, y: 70, status: "pendiente" },
+];
+
+const visitedCount = points.filter((p) => p.status === "visitado").length;
+const totalPoints = points.length;
+const progress = 0.5;
 ---
 
-<html lang="en">
+<html lang="es">
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
+		<title>Sistema de Gestión de Residuos</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			:root {
+				font-family: "Manrope", sans-serif;
+				color: #1d2433;
+				background: #eff4fb;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				margin: 0;
+				background: linear-gradient(180deg, #f7fbff 0%, #eef3fb 60%, #f7fbff 100%);
+				min-height: 100vh;
+				padding: 2.5rem;
+			}
+
+			main.dashboard {
+				max-width: 1200px;
+				margin: 0 auto;
+				background: #ffffff;
+				border-radius: 32px;
+				padding: 2rem;
+				box-shadow: 0 25px 70px rgba(29, 48, 83, 0.08);
+			}
+
+			.header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem;
+			}
+
+			.header h1 {
+				margin: 0;
+				font-size: 1.6rem;
+				font-weight: 700;
+				color: #1a233a;
+			}
+
+			.header span {
+				color: #6b768b;
+				font-weight: 500;
+			}
+
+			.stats-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+				gap: 1rem;
+				margin: 2rem 0 1.5rem;
+			}
+
+			.stat-card {
+				background: #f8f9fb;
+				border-radius: 22px;
+				padding: 1.25rem;
+				display: flex;
+				flex-direction: column;
+				gap: 0.5rem;
+			}
+
+			.stat-card .icon {
+				width: 44px;
+				height: 44px;
+				border-radius: 14px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				font-size: 1.4rem;
+			}
+
+			.stat-card strong {
+				font-size: 2rem;
+				color: #1a233a;
+			}
+
+			.progress-label {
+				display: flex;
+				justify-content: space-between;
+				font-weight: 600;
+				color: #4a5770;
+			}
+
+			.progress {
+				width: 100%;
+				height: 16px;
+				background: #e7effa;
+				border-radius: 12px;
+				margin: 0.6rem 0 1.5rem;
+				overflow: hidden;
+			}
+
+			.progress-fill {
+				height: 100%;
+				background: linear-gradient(90deg, #23c173, #66df7d);
+			}
+
+			.filters {
+				display: flex;
+				gap: 0.5rem;
+				margin-bottom: 1.5rem;
+				flex-wrap: wrap;
+			}
+
+			.filter-chip {
+				padding: 0.4rem 1.2rem;
+				border-radius: 999px;
+				font-weight: 600;
+				border: 1px solid #e0e7f5;
+				color: #4b5570;
+				background: #fff;
+			}
+
+			.filter-chip.active {
+				background: #2a72ff;
+				color: #fff;
+				border-color: transparent;
+				box-shadow: 0px 10px 25px rgba(28, 95, 246, 0.35);
+			}
+
+			.content-grid {
+				display: grid;
+				grid-template-columns: minmax(260px, 320px) 1fr;
+				gap: 1.5rem;
+			}
+
+			.points-panel {
+				background: linear-gradient(155deg, #fbfdff, #f2f6ff);
+				border-radius: 28px;
+				padding: 1.5rem;
+				box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+			}
+
+			.points-panel h2 {
+				margin: 0 0 0.2rem;
+				font-size: 1.1rem;
+			}
+
+			.points-panel small {
+				color: #77839b;
+			}
+
+			.point-item {
+				margin-top: 1rem;
+				padding: 1rem;
+				border-radius: 20px;
+				background: #fff;
+				border: 1px solid #edf0f7;
+				box-shadow: 0 10px 30px rgba(18, 60, 120, 0.05);
+				display: flex;
+				flex-direction: column;
+				gap: 0.3rem;
+			}
+
+			.point-header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+			}
+
+			.status {
+				font-weight: 600;
+				font-size: 0.9rem;
+				display: flex;
+				align-items: center;
+				gap: 0.35rem;
+			}
+
+			.status::before {
+				content: "";
+				width: 10px;
+				height: 10px;
+				border-radius: 50%;
+			}
+
+			.status.visitado {
+				color: #11a563;
+			}
+
+			.status.visitado::before {
+				background: #11a563;
+			}
+
+			.status.pendiente {
+				color: #e04344;
+			}
+
+			.status.pendiente::before {
+				background: #e04344;
+			}
+
+			.point-address {
+				color: #6a738b;
+				font-size: 0.9rem;
+			}
+
+			.point-meta {
+				font-size: 0.85rem;
+				color: #4a5770;
+				font-weight: 600;
+			}
+
+			.point-meta.critical {
+				color: #c64545;
+			}
+
+			.map-panel {
+				background: linear-gradient(135deg, #f2f8ff 0%, #e4f4ef 40%, #f0f7ff 100%);
+				border-radius: 32px;
+				position: relative;
+				padding: 1.5rem;
+				min-height: 480px;
+				overflow: hidden;
+			}
+
+			.map-grid {
+				position: absolute;
+				top: 1.5rem;
+				left: 1.5rem;
+				right: 1.5rem;
+				bottom: 1.5rem;
+				border-radius: 24px;
+				background-image: linear-gradient(#d4e5f5 1px, transparent 1px),
+					linear-gradient(90deg, #d4e5f5 1px, transparent 1px);
+				background-size: 80px 80px;
+				opacity: 0.6;
+			}
+
+			.map-point {
+				position: absolute;
+				width: 18px;
+				height: 24px;
+				transform: translate(-50%, -100%);
+				border-radius: 50% 50% 50% 0;
+				rotate: -45deg;
+				box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+			}
+
+			.map-point.visitado {
+				background: #12b76a;
+			}
+
+			.map-point.pendiente {
+				background: #ff4d59;
+			}
+
+			.map-highlight {
+				position: absolute;
+				width: 140px;
+				height: 140px;
+				border-radius: 50%;
+				background: rgba(28, 193, 135, 0.18);
+				filter: blur(0px);
+			}
+
+			.map-controls {
+				position: absolute;
+				top: 1.5rem;
+				right: 1.5rem;
+				display: flex;
+				flex-direction: column;
+				gap: 0.5rem;
+			}
+
+			.map-controls button {
+				border: none;
+				width: 36px;
+				height: 36px;
+				border-radius: 12px;
+				background: #fff;
+				font-size: 1.2rem;
+				cursor: pointer;
+				box-shadow: 0 10px 20px rgba(22, 40, 75, 0.1);
+			}
+
+			.map-legend {
+				position: absolute;
+				bottom: 1.5rem;
+				right: 1.5rem;
+				background: #fff;
+				border-radius: 18px;
+				padding: 1rem 1.25rem;
+				box-shadow: 0 20px 35px rgba(0, 0, 0, 0.08);
+				font-size: 0.85rem;
+			}
+
+			.legend-row {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				margin-top: 0.4rem;
+			}
+
+			.legend-dot {
+				width: 10px;
+				height: 10px;
+				border-radius: 50%;
+			}
+
+			.map-footer {
+				position: absolute;
+				left: 1.5rem;
+				bottom: 1.5rem;
+				background: #fff;
+				padding: 0.75rem 1.2rem;
+				border-radius: 16px;
+				font-weight: 600;
+				color: #4a5770;
+				box-shadow: 0 20px 45px rgba(35, 77, 123, 0.15);
+			}
+
+			@media (max-width: 900px) {
+				body {
+					padding: 1.25rem;
+				}
+
+				main.dashboard {
+					padding: 1.5rem;
+				}
+
+				.content-grid {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
 	</head>
 	<body>
-		<h1>Astro</h1>
+		<main class="dashboard">
+			<section class="header">
+				<div>
+					<h1>Sistema de Gestión de Residuos</h1>
+					<span>Monitoreo en tiempo real · lunes, 23 de marzo de 2026</span>
+				</div>
+				<button style="border:none;background:#1f6bff;color:#fff;padding:0.95rem 1.4rem;border-radius:18px;font-weight:600;box-shadow:0 20px 45px rgba(33,104,242,0.3);cursor:pointer;">Sincronizar datos</button>
+			</section>
+
+			<div class="stats-grid">
+				{stats.map((stat) => (
+					<article class="stat-card" style={`background:${stat.muted}` }>
+						<div class="icon" style={`background:${stat.accent}1a;color:${stat.accent};`}>
+							{stat.icon}
+						</div>
+						<strong>{stat.value}</strong>
+						<span>{stat.title}</span>
+					</article>
+				))}
+			</div>
+
+			<div class="progress-label">
+				<span>Progreso del día</span>
+				<span>{Math.round(progress * 100)}%</span>
+			</div>
+			<div class="progress">
+				<div class="progress-fill" style={`width:${progress * 100}%`}></div>
+			</div>
+
+			<div class="filters">
+				{filters.map((filter) => (
+					<span class={`filter-chip ${filter.active ? "active" : ""}`}>
+						{filter.label}
+					</span>
+				))}
+			</div>
+
+			<section class="content-grid">
+				<div class="points-panel">
+					<h2>Puntos de Recolección</h2>
+					<small>{visitedCount} de {totalPoints} visitados</small>
+					{points.map((point) => (
+						<div class="point-item">
+							<div class="point-header">
+								<strong>{point.name}</strong>
+								<span class={`status ${point.status}`}>
+									{point.status === "visitado" ? "Visitado" : "Pendiente"}
+								</span>
+							</div>
+							<span class="point-address">{point.address}</span>
+							<span class={`point-meta ${point.capacity ? "critical" : ""}`}>
+								{point.capacity || point.time}
+							</span>
+							{point.capacity && (
+								<span class="point-meta">{point.time}</span>
+							)}
+						</div>
+					))}
+				</div>
+
+				<div class="map-panel">
+					<div class="map-grid"></div>
+					<div class="map-highlight" style="top: 45%; left: 30%;"></div>
+					<div class="map-highlight" style="top: 25%; left: 70%; width: 110px; height: 110px;"></div>
+					{mapPoints.map((point) => (
+						<span
+							class={`map-point ${point.status}`}
+							style={`left:${point.x}%;top:${point.y}%;`}
+						></span>
+					))}
+					<div class="map-controls">
+						<button>+</button>
+						<button>−</button>
+					</div>
+					<div class="map-footer">Ciudad · Vista general</div>
+					<div class="map-legend">
+						<strong>Leyenda</strong>
+						<div class="legend-row">
+							<span class="legend-dot" style="background:#12b76a;"></span> Visitado
+						</div>
+						<div class="legend-row">
+							<span class="legend-dot" style="background:#ff4d59;"></span> Pendiente
+						</div>
+						<div style="margin-top:0.7rem;font-weight:600;color:#4a5770;">
+							Nivel de llenado
+						</div>
+						<div class="legend-row" style="color:#4a5770;">
+							<span class="legend-dot" style="background:#12b76a;"></span> 0-50%
+						</div>
+						<div class="legend-row" style="color:#4a5770;">
+							<span class="legend-dot" style="background:#ffb74b;"></span> 51-80%
+						</div>
+						<div class="legend-row" style="color:#4a5770;">
+							<span class="legend-dot" style="background:#ff4d59;"></span> 81-100%
+						</div>
+					</div>
+				</div>
+			</section>
+		</main>
 	</body>
 </html>
